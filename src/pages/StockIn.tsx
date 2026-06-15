@@ -12,12 +12,47 @@ import {
   RotateCcw,
   Archive,
   Boxes,
-  User,
+  Warehouse,
   PieChart as PieChartIcon
 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 
 type GradeFilterType = 'all' | 'superior' | 'first' | 'second' | 'third';
+
+const gradeMap: Record<string, { label: string; color: string; bgColor: string; textColor: string; gradient: string; Icon: any }> = {
+  superior: {
+    label: '特等',
+    color: '#8B2500',
+    bgColor: 'bg-[#8B2500]/15',
+    textColor: 'text-[#8B2500]',
+    gradient: 'from-[#8B2500] to-[#A52A2A]',
+    Icon: Archive
+  },
+  first: {
+    label: '优等',
+    color: '#B8860B',
+    bgColor: 'bg-[#B8860B]/15',
+    textColor: 'text-[#B84513]',
+    gradient: 'from-[#B8860B] to-[#DAA520]',
+    Icon: Boxes
+  },
+  second: {
+    label: '一级',
+    color: '#DAA520',
+    bgColor: 'bg-[#DAA520]/15',
+    textColor: 'text-[#DAA520]',
+    gradient: 'from-[#DAA520] to-[#CD853F]',
+    Icon: Package
+  },
+  third: {
+    label: '二级',
+    color: '#A0522D',
+    bgColor: 'bg-[#A0522D]/15',
+    textColor: 'text-[#A0522D]',
+    gradient: 'from-[#A0522D] to-[#8B4513]',
+    Icon: Warehouse
+  }
+};
 
 export default function StockInPage() {
   const { baseLiquorInventories, addBaseLiquorInventory, updateBaseLiquorInventory, deleteBaseLiquorInventory } = useStore();
@@ -42,12 +77,23 @@ export default function StockInPage() {
     currentStock: 0
   });
 
-  const gradeMap: Record<string, { label: string; color: string; bgColor: string; textColor: string }> = {
-    superior: { label: '特等', color: '#8B2500', bgColor: 'bg-[#8B2500]/15', textColor: 'text-[#8B2500]' },
-    first: { label: '优等', color: '#B8860B', bgColor: 'bg-[#B8860B]/15', textColor: 'text-[#B84513]' },
-    second: { label: '一级', color: '#DAA520', bgColor: 'bg-[#DAA520]/15', textColor: 'text-[#DAA520]' },
-    third: { label: '二级', color: '#A0522D', bgColor: 'bg-[#A0522D]/15', textColor: 'text-[#A0522D]' }
-  };
+  const gradeStats = useMemo(() => {
+    const totalStock = baseLiquorInventories.reduce((sum, r) => sum + r.currentStock, 0);
+    const totalCount = baseLiquorInventories.length;
+    const totalAlcohol = baseLiquorInventories.reduce((sum, r) => sum + r.alcoholContent, 0);
+    const avgAlcohol = totalCount > 0 ? (totalAlcohol / totalCount).toFixed(1) : '0.0';
+
+    const grades = Object.keys(gradeMap);
+    const perGrade = grades.map((gradeKey) => {
+      const records = baseLiquorInventories.filter((r) => r.grade === gradeKey);
+      const stock = records.reduce((sum, r) => sum + r.currentStock, 0);
+      const count = records.length;
+      const percent = totalStock > 0 ? ((stock / totalStock) * 100).toFixed(1) : '0.0';
+      return { grade: gradeKey, stock, count, percent };
+    });
+
+    return { totalStock, totalCount, avgAlcohol, perGrade };
+  }, [baseLiquorInventories]);
 
   const filteredRecords = useMemo(() => {
     return baseLiquorInventories.filter((record) => {
@@ -60,21 +106,6 @@ export default function StockInPage() {
       return matchKeyword && matchGrade;
     });
   }, [baseLiquorInventories, searchKeyword, gradeFilter]);
-
-  const stats = useMemo(() => {
-    const gradeKeys = Object.keys(gradeMap);
-    const totalStock = filteredRecords.reduce((sum, r) => sum + r.currentStock, 0);
-    const superiorStock = filteredRecords
-      .filter((r) => r.grade === 'superior')
-      .reduce((sum, r) => sum + r.currentStock, 0);
-    const firstStock = filteredRecords
-      .filter((r) => r.grade === 'first')
-      .reduce((sum, r) => sum + r.currentStock, 0);
-    const secondStock = filteredRecords
-      .filter((r) => r.grade === 'second')
-      .reduce((sum, r) => sum + r.currentStock, 0);
-    return { totalStock, superiorStock, firstStock, secondStock, gradeKeys };
-  }, [filteredRecords]);
 
   const pieData = useMemo(() => {
     const grades = Object.keys(gradeMap);
@@ -96,6 +127,10 @@ export default function StockInPage() {
   const handleReset = () => {
     setSearchKeyword('');
     setGradeFilter('all');
+  };
+
+  const handleCardClick = (gradeKey: string) => {
+    setGradeFilter(gradeKey as GradeFilterType);
   };
 
   const handleAdd = () => {
@@ -191,42 +226,59 @@ export default function StockInPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-[#8B2500] to-[#A52A2A] rounded-xl p-5 text-white shadow-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm opacity-80">{gradeMap.superior.label}酒量</p>
-              <p className="text-3xl font-bold mt-2">{stats.superiorStock} kg</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {gradeStats.perGrade.map(({ grade, stock, count, percent }) => {
+          const info = gradeMap[grade];
+          const Icon = info.Icon;
+          const isSelected = gradeFilter === grade;
+          return (
+            <div
+              key={grade}
+              onClick={() => handleCardClick(grade)}
+              className={`cursor-pointer rounded-xl p-5 text-white shadow-lg transition-all duration-200 bg-gradient-to-br ${info.gradient} ${
+                isSelected ? 'ring-4 ring-offset-2 ring-[#5D3A1A] scale-[1.02]' : 'hover:scale-[1.01] hover:shadow-xl'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
+                  <Icon className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium bg-white/25 px-2 py-0.5 rounded-full">
+                  {info.label}
+                </span>
+              </div>
+              <p className="text-2xl font-bold mb-1">{stock} kg</p>
+              <div className="flex items-center justify-between text-xs opacity-90">
+                <span>{count} 条记录</span>
+                <span className="font-medium">{percent}%</span>
+              </div>
             </div>
-            <Archive className="w-10 h-10 opacity-60" />
+          );
+        })}
+
+        <div
+          onClick={() => handleCardClick('all')}
+          className={`cursor-pointer rounded-xl p-5 border shadow-sm transition-all duration-200 bg-gradient-to-br from-white to-[#FFF8DC] border-[#D2B48C]/50 ${
+            gradeFilter === 'all' ? 'ring-4 ring-offset-2 ring-[#5D3A1A] scale-[1.02]' : 'hover:scale-[1.01] hover:shadow-md'
+          }`}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-10 h-10 rounded-lg bg-[#5D3A1A]/15 flex items-center justify-center">
+              <PieChartIcon className="w-5 h-5 text-[#5D3A1A]" />
+            </div>
+            <span className="text-xs font-medium bg-[#5D3A1A]/15 text-[#5D3A1A] px-2 py-0.5 rounded-full">
+              总览
+            </span>
           </div>
-        </div>
-        <div className="bg-gradient-to-br from-[#B8860B] to-[#DAA520] rounded-xl p-5 text-white shadow-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm opacity-90">{gradeMap.first.label}酒量</p>
-              <p className="text-3xl font-bold mt-2">{stats.firstStock} kg</p>
+          <p className="text-2xl font-bold text-[#5D3A1A] mb-1">{gradeStats.totalStock} kg</p>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs text-[#8B7355]">
+              <span>记录数</span>
+              <span className="font-medium text-[#5D3A1A]">{gradeStats.totalCount}</span>
             </div>
-            <Boxes className="w-10 h-10 opacity-70" />
-          </div>
-        </div>
-        <div className="bg-gradient-to-br from-[#DAA520] to-[#CD853F] rounded-xl p-5 text-white shadow-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm opacity-90">{gradeMap.second.label}酒量</p>
-              <p className="text-3xl font-bold mt-2">{stats.secondStock} kg</p>
-            </div>
-            <Package className="w-10 h-10 opacity-70" />
-          </div>
-        </div>
-        <div className="bg-gradient-to-br from-white to-[#FFF8DC] rounded-xl p-5 border border-[#D2B48C]/50 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-[#5D3A1A]/10 flex items-center justify-center">
-              <Package className="w-6 h-6 text-[#5D3A1A]" />
-            </div>
-            <div>
-              <p className="text-sm text-[#8B7355]">总库存量</p>
-              <p className="text-2xl font-bold text-[#5D3A1A] mt-1">{stats.totalStock} kg</p>
+            <div className="flex items-center justify-between text-xs text-[#8B7355]">
+              <span>平均酒精度</span>
+              <span className="font-medium text-[#5D3A1A]">{gradeStats.avgAlcohol}%</span>
             </div>
           </div>
         </div>

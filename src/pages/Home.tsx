@@ -14,13 +14,13 @@ import {
 } from 'lucide-react';
 
 const workflowItems = [
-  { path: '/moisten-grain', label: '粮食润粮', icon: Droplets, color: 'from-[#4682B4] to-[#5F9EA0]', desc: '高粱润粮泡粮记录' },
-  { path: '/steaming', label: '蒸煮糊化', icon: Flame, color: 'from-[#DC143C] to-[#FF6347]', desc: '上甑蒸煮糊化作业' },
-  { path: '/fermentation-prep', label: '配糟入窖', icon: Shuffle, color: 'from-[#8B4513] to-[#A0522D]', desc: '加曲拌糟、入窖测定' },
-  { path: '/cellar-fermentation', label: '窖池发酵', icon: Warehouse, color: 'from-[#5D3A1A] to-[#8B4513]', desc: '封泥发酵、窖温监测' },
-  { path: '/distillation', label: '起窖蒸馏', icon: ArrowUpDown, color: 'from-[#B8860B] to-[#DAA520]', desc: '起窖出甑蒸馏作业' },
-  { path: '/quality-selection', label: '量质摘酒', icon: Wine, color: 'from-[#8B2500] to-[#A52A2A]', desc: '按段摘酒、酒精度测量' },
-  { path: '/stock-in', label: '基酒入库', icon: Package, color: 'from-[#6B4423] to-[#8B5A2B]', desc: '分级入坛、台账管理' }
+  { path: '/moisten-grain', label: '粮食润粮', icon: Droplets, color: 'from-[#4682B4] to-[#5F9EA0]', desc: '高粱润粮泡粮记录', initialFilter: 'source=home' },
+  { path: '/steaming', label: '蒸煮糊化', icon: Flame, color: 'from-[#DC143C] to-[#FF6347]', desc: '上甑蒸煮糊化作业', initialFilter: 'source=home' },
+  { path: '/fermentation-prep', label: '配糟入窖', icon: Shuffle, color: 'from-[#8B4513] to-[#A0522D]', desc: '加曲拌糟、入窖测定', initialFilter: 'source=home' },
+  { path: '/cellar-fermentation', label: '窖池发酵', icon: Warehouse, color: 'from-[#5D3A1A] to-[#8B4513]', desc: '封泥发酵、窖温监测', initialFilter: 'source=home&tab=status' },
+  { path: '/distillation', label: '起窖蒸馏', icon: ArrowUpDown, color: 'from-[#B8860B] to-[#DAA520]', desc: '起窖出甑蒸馏作业', initialFilter: 'source=home' },
+  { path: '/quality-selection', label: '量质摘酒', icon: Wine, color: 'from-[#8B2500] to-[#A52A2A]', desc: '按段摘酒、酒精度测量', initialFilter: 'source=home' },
+  { path: '/stock-in', label: '基酒入库', icon: Package, color: 'from-[#6B4423] to-[#8B5A2B]', desc: '分级入坛、台账管理', initialFilter: 'source=home' }
 ];
 
 export default function HomePage() {
@@ -99,13 +99,13 @@ export default function HomePage() {
           </p>
           <div className="flex flex-wrap gap-3 mt-6">
             <button
-              onClick={() => navigate('/moisten-grain')}
+              onClick={() => navigate('/moisten-grain?source=home')}
               className="px-5 py-2.5 bg-white text-[#5D3A1A] rounded-lg font-medium hover:bg-[#F5DEB3] transition-colors shadow-md"
             >
               开始润粮作业
             </button>
             <button
-              onClick={() => navigate('/cellar-fermentation')}
+              onClick={() => navigate('/cellar-fermentation?source=home&tab=status')}
               className="px-5 py-2.5 bg-white/15 text-white border border-white/30 rounded-lg font-medium hover:bg-white/25 transition-colors"
             >
               查看窖池状态
@@ -174,10 +174,11 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
           {workflowItems.map((item, index) => {
             const Icon = item.icon;
+            const fullPath = item.initialFilter ? `${item.path}?${item.initialFilter}` : item.path;
             return (
               <div
                 key={item.path}
-                onClick={() => navigate(item.path)}
+                onClick={() => navigate(fullPath)}
                 className="group relative bg-white rounded-xl border border-[#D2B48C]/50 shadow-sm hover:shadow-lg transition-all cursor-pointer overflow-hidden"
               >
                 <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${item.color}`} />
@@ -245,7 +246,7 @@ export default function HomePage() {
               窖池状态概览
             </h2>
             <button
-              onClick={() => navigate('/cellar-fermentation')}
+              onClick={() => navigate('/cellar-fermentation?source=home')}
               className="text-sm text-[#B8860B] hover:text-[#8B4513] transition-colors"
             >
               查看详情
@@ -257,7 +258,7 @@ export default function HomePage() {
               return (
                 <div
                   key={pit.id}
-                  onClick={() => navigate('/cellar-fermentation')}
+                  onClick={() => navigate('/cellar-fermentation?source=home&tab=status')}
                   className={`p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all ${status.bgColor}`}
                 >
                   <div className="flex items-center justify-between mb-1">

@@ -67,7 +67,14 @@ export default function QualitySelectionPage() {
       if (a.batchNo !== b.batchNo) {
         return a.batchNo.localeCompare(b.batchNo);
       }
-      return (a.stageOrder ?? 0) - (b.stageOrder ?? 0);
+      const aHasOrder = a.stageOrder != null && !isNaN(a.stageOrder);
+      const bHasOrder = b.stageOrder != null && !isNaN(b.stageOrder);
+      if (aHasOrder && bHasOrder) {
+        return a.stageOrder - b.stageOrder;
+      }
+      if (aHasOrder) return -1;
+      if (bHasOrder) return 1;
+      return new Date(a.createDate).getTime() - new Date(b.createDate).getTime();
     });
   }, [liquorCollectionRecords, batchFilter, stageFilter]);
 
@@ -83,25 +90,39 @@ export default function QualitySelectionPage() {
   }, [filteredRecords]);
 
   const chartData = useMemo(() => {
-    const stageMap = new Map<string, { name: string; weight: number; color: string; stageOrder: number }>();
+    const stageMap = new Map<string, { name: string; weight: number; color: string; stageOrder: number; hasOrder: boolean; createDate: string }>();
 
     filteredRecords.forEach((record) => {
       const name = record.stageName;
       let color = '#B8860B';
       if (record.isHead) color = '#8B2500';
       else if (record.isTail) color = '#A0522D';
-      const order = record.stageOrder ?? 0;
+      const hasOrder = record.stageOrder != null && !isNaN(record.stageOrder);
+      const order = record.stageOrder ?? Number.MAX_SAFE_INTEGER;
 
       if (stageMap.has(name)) {
         const existing = stageMap.get(name)!;
         existing.weight += record.weight;
-        existing.stageOrder = Math.min(existing.stageOrder, order);
+        if (hasOrder && (!existing.hasOrder || order < existing.stageOrder)) {
+          existing.stageOrder = order;
+          existing.hasOrder = true;
+        }
+        if (record.createDate < existing.createDate) {
+          existing.createDate = record.createDate;
+        }
       } else {
-        stageMap.set(name, { name, weight: record.weight, color, stageOrder: order });
+        stageMap.set(name, { name, weight: record.weight, color, stageOrder: order, hasOrder, createDate: record.createDate });
       }
     });
 
-    return Array.from(stageMap.values()).sort((a, b) => a.stageOrder - b.stageOrder);
+    return Array.from(stageMap.values()).sort((a, b) => {
+      if (a.hasOrder && b.hasOrder) {
+        return a.stageOrder - b.stageOrder;
+      }
+      if (a.hasOrder) return -1;
+      if (b.hasOrder) return 1;
+      return new Date(a.createDate).getTime() - new Date(b.createDate).getTime();
+    });
   }, [filteredRecords]);
 
   const getStageType = (record: any) => {
@@ -139,6 +160,8 @@ export default function QualitySelectionPage() {
 
   const handleEdit = (record: any) => {
     setEditingRecord(record);
+    const currentBatchRecords = liquorCollectionRecords.filter((r) => r.batchNo === record.batchNo);
+    const defaultOrder = record.stageOrder ?? currentBatchRecords.length + 1;
     setFormData({
       batchNo: record.batchNo,
       stageName: record.stageName,
@@ -152,7 +175,7 @@ export default function QualitySelectionPage() {
       storageLocation: record.storageLocation || '',
       operator: record.operator,
       createDate: record.createDate,
-      stageOrder: record.stageOrder ?? 1
+      stageOrder: defaultOrder
     });
     setModalOpen(true);
   };
@@ -380,7 +403,7 @@ export default function QualitySelectionPage() {
                       {record.stageName}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-[#8B7355]">{record.stageOrder ?? index + 1}</td>
+                  <td className="px-4 py-3 text-sm text-[#8B7355]">{record.stageOrder != null && !isNaN(record.stageOrder) ? record.stageOrder : '-'}</td>
                   <td className="px-4 py-3 text-sm font-medium text-[#5D3A1A]">{record.weight}</td>
                   <td className="px-4 py-3 text-sm text-[#8B7355]">{record.alcoholContent}%</td>
                   <td className="px-4 py-3 text-sm text-[#8B7355]">
@@ -455,12 +478,19 @@ export default function QualitySelectionPage() {
                     value={formData.batchNo}
                     onChange={(e) => {
                       const newBatchNo = e.target.value;
-                      const currentBatchRecords = liquorCollectionRecords.filter((r) => r.batchNo === newBatchNo);
-                      setFormData({
-                        ...formData,
-                        batchNo: newBatchNo,
-                        stageOrder: editingRecord ? formData.stageOrder : currentBatchRecords.length + 1
-                      });
+                      if (!editingRecord) {
+                        const currentBatchRecords = liquorCollectionRecords.filter((r) => r.batchNo === newBatchNo);
+                        setFormData({
+                          ...formData,
+                          batchNo: newBatchNo,
+                          stageOrder: currentBatchRecords.length + 1
+                        });
+                      } else {
+                        setFormData({
+                          ...formData,
+                          batchNo: newBatchNo
+                        });
+                      }
                     }}
                     className="w-full px-3 py-2 border border-[#D2B48C] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B8860B]/50 text-sm"
                   >

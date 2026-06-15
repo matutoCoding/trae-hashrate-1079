@@ -211,6 +211,8 @@ interface StoreState {
   getBaseLiquorInventoriesByBatch: (batchId: string) => BaseLiquorInventory[];
 
   resetAllData: () => void;
+  importAllData: (data: any, mode: 'overwrite' | 'merge') => boolean;
+  exportAllData: () => any;
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 11);
@@ -1446,5 +1448,76 @@ export const useStore = create<StoreState>((set, get) => ({
       liquorCollectionRecords: initLiquorCollectionRecords(freshBatches),
       baseLiquorInventories: initBaseLiquorInventories(freshBatches)
     });
+  },
+
+  exportAllData: () => {
+    const state = get();
+    return {
+      productionBatches: state.productionBatches,
+      pits: state.pits,
+      moisteningRecords: state.moisteningRecords,
+      steamingRecords: state.steamingRecords,
+      fermentationPrepRecords: state.fermentationPrepRecords,
+      fermentationRecords: state.fermentationRecords,
+      distillationRecords: state.distillationRecords,
+      liquorCollectionRecords: state.liquorCollectionRecords,
+      baseLiquorInventories: state.baseLiquorInventories
+    };
+  },
+
+  importAllData: (data: any, mode: 'overwrite' | 'merge'): boolean => {
+    const arrayKeys = [
+      'productionBatches',
+      'pits',
+      'moisteningRecords',
+      'steamingRecords',
+      'fermentationPrepRecords',
+      'fermentationRecords',
+      'distillationRecords',
+      'liquorCollectionRecords',
+      'baseLiquorInventories'
+    ] as const;
+
+    if (!data || typeof data !== 'object') {
+      return false;
+    }
+
+    for (const key of arrayKeys) {
+      if (!Array.isArray(data[key])) {
+        return false;
+      }
+    }
+
+    if (mode === 'overwrite') {
+      const newState: any = {};
+      for (const key of arrayKeys) {
+        newState[key] = data[key];
+      }
+      set(newState);
+      persistToStorage(get());
+      return true;
+    } else {
+      const state = get();
+      const newState: any = {};
+      for (const key of arrayKeys) {
+        const existing = (state as any)[key] as any[];
+        const incoming = data[key] as any[];
+        const idMap = new Map<string, any>();
+        for (const item of existing) {
+          if (item.id) {
+            idMap.set(item.id, item);
+          }
+        }
+        for (const item of incoming) {
+          if (item.id) {
+            idMap.set(item.id, item);
+          }
+        }
+        newState[key] = Array.from(idMap.values());
+      }
+      set(newState);
+      persistToStorage(get());
+      return true;
+    }
   }
 }));
