@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+const STORAGE_KEY = 'baijiu-brewery-store-v1';
+
 export interface ProductionBatch {
   id: string;
   batchNo: string;
@@ -53,6 +55,25 @@ export interface SteamingRecord {
   createDate: string;
 }
 
+export interface FermentationPrepRecord {
+  id: string;
+  batchId: string;
+  batchNo: string;
+  pitId: string;
+  pitNo: string;
+  daquRatio: number;
+  grainDistillersRatio: number;
+  mixingUniformity: string;
+  daquTemp: number;
+  acidity: number;
+  moisture: number;
+  starchContent: number;
+  entryTemp: number;
+  entryDate: string;
+  operator: string;
+  notes?: string;
+}
+
 export interface FermentationRecord {
   id: string;
   batchId: string;
@@ -97,6 +118,7 @@ export interface LiquorCollectionRecord {
   batchId: string;
   batchNo: string;
   stageName: string;
+  stageOrder?: number;
   weight: number;
   alcoholContent: number;
   tempCorrectedAlcohol?: number;
@@ -129,6 +151,7 @@ interface StoreState {
   pits: Pit[];
   moisteningRecords: MoisteningRecord[];
   steamingRecords: SteamingRecord[];
+  fermentationPrepRecords: FermentationPrepRecord[];
   fermentationRecords: FermentationRecord[];
   distillationRecords: DistillationRecord[];
   liquorCollectionRecords: LiquorCollectionRecord[];
@@ -156,6 +179,12 @@ interface StoreState {
   getSteamingRecord: (id: string) => SteamingRecord | undefined;
   getSteamingRecordsByBatch: (batchId: string) => SteamingRecord[];
 
+  addFermentationPrepRecord: (record: Omit<FermentationPrepRecord, 'id'>) => void;
+  updateFermentationPrepRecord: (id: string, data: Partial<FermentationPrepRecord>) => void;
+  deleteFermentationPrepRecord: (id: string) => void;
+  getFermentationPrepRecord: (id: string) => FermentationPrepRecord | undefined;
+  getFermentationPrepRecordsByBatch: (batchId: string) => FermentationPrepRecord[];
+
   addFermentationRecord: (record: Omit<FermentationRecord, 'id'>) => void;
   updateFermentationRecord: (id: string, data: Partial<FermentationRecord>) => void;
   deleteFermentationRecord: (id: string) => void;
@@ -180,6 +209,8 @@ interface StoreState {
   deleteBaseLiquorInventory: (id: string) => void;
   getBaseLiquorInventory: (id: string) => BaseLiquorInventory | undefined;
   getBaseLiquorInventoriesByBatch: (batchId: string) => BaseLiquorInventory[];
+
+  resetAllData: () => void;
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 11);
@@ -578,6 +609,119 @@ const initSteamingRecords = (batches: ProductionBatch[]): SteamingRecord[] => {
       steamingTemp: 85,
       operator: '王师傅',
       createDate: '2026-06-15'
+    }
+  ];
+};
+
+const initFermentationPrepRecords = (batches: ProductionBatch[], pits: Pit[]): FermentationPrepRecord[] => {
+  return [
+    {
+      id: generateId(),
+      batchId: batches[0].id,
+      batchNo: batches[0].batchNo,
+      pitId: pits[2].id,
+      pitNo: pits[2].pitNo,
+      daquRatio: 22,
+      grainDistillersRatio: 1.2,
+      mixingUniformity: '良好',
+      daquTemp: 28,
+      acidity: 1.8,
+      moisture: 58,
+      starchContent: 18,
+      entryTemp: 22,
+      entryDate: '2026-05-21',
+      operator: '张班长',
+      notes: '配糟入窖正常'
+    },
+    {
+      id: generateId(),
+      batchId: batches[1].id,
+      batchNo: batches[1].batchNo,
+      pitId: pits[1].id,
+      pitNo: pits[1].pitNo,
+      daquRatio: 21,
+      grainDistillersRatio: 1.3,
+      mixingUniformity: '良好',
+      daquTemp: 27,
+      acidity: 1.7,
+      moisture: 57,
+      starchContent: 17.5,
+      entryTemp: 21,
+      entryDate: '2026-05-26',
+      operator: '李班长',
+      notes: '配糟入窖正常'
+    },
+    {
+      id: generateId(),
+      batchId: batches[2].id,
+      batchNo: batches[2].batchNo,
+      pitId: pits[3].id,
+      pitNo: pits[3].pitNo,
+      daquRatio: 23,
+      grainDistillersRatio: 1.1,
+      mixingUniformity: '良好',
+      daquTemp: 29,
+      acidity: 1.9,
+      moisture: 59,
+      starchContent: 18.5,
+      entryTemp: 23,
+      entryDate: '2026-05-31',
+      operator: '张班长',
+      notes: '夏季入窖温度稍高，已加强监控'
+    },
+    {
+      id: generateId(),
+      batchId: batches[3].id,
+      batchNo: batches[3].batchNo,
+      pitId: pits[0].id,
+      pitNo: pits[0].pitNo,
+      daquRatio: 22,
+      grainDistillersRatio: 1.25,
+      mixingUniformity: '良好',
+      daquTemp: 28,
+      acidity: 1.75,
+      moisture: 58.5,
+      starchContent: 17,
+      entryTemp: 22,
+      entryDate: '2026-06-04',
+      operator: '王班长',
+      notes: '混合粮配糟'
+    },
+    {
+      id: generateId(),
+      batchId: batches[4].id,
+      batchNo: batches[4].batchNo,
+      pitId: pits[4].id,
+      pitNo: pits[4].pitNo,
+      daquRatio: 22,
+      grainDistillersRatio: 1.2,
+      mixingUniformity: '优秀',
+      daquTemp: 28,
+      acidity: 1.85,
+      moisture: 58,
+      starchContent: 18,
+      entryTemp: 22,
+      entryDate: '2026-06-08',
+      operator: '李班长',
+      notes: ''
+    },
+    {
+      id: generateId(),
+      batchId: batches[5].id,
+      batchNo: batches[5].batchNo,
+      pitId: pits[0].id,
+      pitNo: pits[0].pitNo,
+      daquRatio: 22,
+      grainDistillersRatio: 1.2,
+      mixingUniformity: '良好',
+      daquTemp: 29,
+      acidity: 1.7,
+      moisture: 57,
+      starchContent: 18.5,
+      entryTemp: 23,
+      entryDate: '2026-06-11',
+      operator: '李班长',
+      notes: ''
     }
   ];
 };
@@ -1053,111 +1197,254 @@ const initBaseLiquorInventories = (batches: ProductionBatch[]): BaseLiquorInvent
   ];
 };
 
-const initialProductionBatches = initBatches();
-const initialPits = initPits();
-const initialMoisteningRecords = initMoisteningRecords(initialProductionBatches);
-const initialSteamingRecords = initSteamingRecords(initialProductionBatches);
-const initialFermentationRecords = initFermentationRecords(initialProductionBatches, initialPits);
-const initialDistillationRecords = initDistillationRecords(initialProductionBatches, initialPits);
-const initialLiquorCollectionRecords = initLiquorCollectionRecords(initialProductionBatches);
-const initialBaseLiquorInventories = initBaseLiquorInventories(initialProductionBatches);
+interface PersistedState {
+  productionBatches: ProductionBatch[];
+  pits: Pit[];
+  moisteningRecords: MoisteningRecord[];
+  steamingRecords: SteamingRecord[];
+  fermentationPrepRecords: FermentationPrepRecord[];
+  fermentationRecords: FermentationRecord[];
+  distillationRecords: DistillationRecord[];
+  liquorCollectionRecords: LiquorCollectionRecord[];
+  baseLiquorInventories: BaseLiquorInventory[];
+}
+
+const persistToStorage = (state: StoreState) => {
+  try {
+    const data: PersistedState = {
+      productionBatches: state.productionBatches,
+      pits: state.pits,
+      moisteningRecords: state.moisteningRecords,
+      steamingRecords: state.steamingRecords,
+      fermentationPrepRecords: state.fermentationPrepRecords,
+      fermentationRecords: state.fermentationRecords,
+      distillationRecords: state.distillationRecords,
+      liquorCollectionRecords: state.liquorCollectionRecords,
+      baseLiquorInventories: state.baseLiquorInventories
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.error('Failed to persist store to localStorage:', e);
+  }
+};
+
+const getInitialData = (): PersistedState => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as PersistedState;
+      if (parsed && Array.isArray(parsed.productionBatches)) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load store from localStorage:', e);
+  }
+
+  const initialProductionBatches = initBatches();
+  const initialPits = initPits();
+  return {
+    productionBatches: initialProductionBatches,
+    pits: initialPits,
+    moisteningRecords: initMoisteningRecords(initialProductionBatches),
+    steamingRecords: initSteamingRecords(initialProductionBatches),
+    fermentationPrepRecords: initFermentationPrepRecords(initialProductionBatches, initialPits),
+    fermentationRecords: initFermentationRecords(initialProductionBatches, initialPits),
+    distillationRecords: initDistillationRecords(initialProductionBatches, initialPits),
+    liquorCollectionRecords: initLiquorCollectionRecords(initialProductionBatches),
+    baseLiquorInventories: initBaseLiquorInventories(initialProductionBatches)
+  };
+};
+
+const initialData = getInitialData();
 
 export const useStore = create<StoreState>((set, get) => ({
-  productionBatches: initialProductionBatches,
-  pits: initialPits,
-  moisteningRecords: initialMoisteningRecords,
-  steamingRecords: initialSteamingRecords,
-  fermentationRecords: initialFermentationRecords,
-  distillationRecords: initialDistillationRecords,
-  liquorCollectionRecords: initialLiquorCollectionRecords,
-  baseLiquorInventories: initialBaseLiquorInventories,
+  productionBatches: initialData.productionBatches,
+  pits: initialData.pits,
+  moisteningRecords: initialData.moisteningRecords,
+  steamingRecords: initialData.steamingRecords,
+  fermentationPrepRecords: initialData.fermentationPrepRecords,
+  fermentationRecords: initialData.fermentationRecords,
+  distillationRecords: initialData.distillationRecords,
+  liquorCollectionRecords: initialData.liquorCollectionRecords,
+  baseLiquorInventories: initialData.baseLiquorInventories,
 
-  addProductionBatch: (batch) =>
-    set((state) => ({ productionBatches: [...state.productionBatches, { ...batch, id: generateId() }] })),
-  updateProductionBatch: (id, data) =>
+  addProductionBatch: (batch) => {
+    set((state) => ({ productionBatches: [...state.productionBatches, { ...batch, id: generateId() }] }));
+    persistToStorage(get());
+  },
+  updateProductionBatch: (id, data) => {
     set((state) => ({
       productionBatches: state.productionBatches.map((b) => (b.id === id ? { ...b, ...data } : b))
-    })),
-  deleteProductionBatch: (id) =>
-    set((state) => ({ productionBatches: state.productionBatches.filter((b) => b.id !== id) })),
+    }));
+    persistToStorage(get());
+  },
+  deleteProductionBatch: (id) => {
+    set((state) => ({ productionBatches: state.productionBatches.filter((b) => b.id !== id) }));
+    persistToStorage(get());
+  },
   getProductionBatch: (id) => get().productionBatches.find((b) => b.id === id),
 
-  addPit: (pit) => set((state) => ({ pits: [...state.pits, { ...pit, id: generateId() }] })),
-  updatePit: (id, data) =>
-    set((state) => ({ pits: state.pits.map((p) => (p.id === id ? { ...p, ...data } : p)) })),
-  deletePit: (id) => set((state) => ({ pits: state.pits.filter((p) => p.id !== id) })),
+  addPit: (pit) => {
+    set((state) => ({ pits: [...state.pits, { ...pit, id: generateId() }] }));
+    persistToStorage(get());
+  },
+  updatePit: (id, data) => {
+    set((state) => ({ pits: state.pits.map((p) => (p.id === id ? { ...p, ...data } : p)) }));
+    persistToStorage(get());
+  },
+  deletePit: (id) => {
+    set((state) => ({ pits: state.pits.filter((p) => p.id !== id) }));
+    persistToStorage(get());
+  },
   getPit: (id) => get().pits.find((p) => p.id === id),
 
-  addMoisteningRecord: (record) =>
-    set((state) => ({ moisteningRecords: [...state.moisteningRecords, { ...record, id: generateId() }] })),
-  updateMoisteningRecord: (id, data) =>
+  addMoisteningRecord: (record) => {
+    set((state) => ({ moisteningRecords: [...state.moisteningRecords, { ...record, id: generateId() }] }));
+    persistToStorage(get());
+  },
+  updateMoisteningRecord: (id, data) => {
     set((state) => ({
       moisteningRecords: state.moisteningRecords.map((r) => (r.id === id ? { ...r, ...data } : r))
-    })),
-  deleteMoisteningRecord: (id) =>
-    set((state) => ({ moisteningRecords: state.moisteningRecords.filter((r) => r.id !== id) })),
+    }));
+    persistToStorage(get());
+  },
+  deleteMoisteningRecord: (id) => {
+    set((state) => ({ moisteningRecords: state.moisteningRecords.filter((r) => r.id !== id) }));
+    persistToStorage(get());
+  },
   getMoisteningRecord: (id) => get().moisteningRecords.find((r) => r.id === id),
   getMoisteningRecordsByBatch: (batchId) => get().moisteningRecords.filter((r) => r.batchId === batchId),
 
-  addSteamingRecord: (record) =>
-    set((state) => ({ steamingRecords: [...state.steamingRecords, { ...record, id: generateId() }] })),
-  updateSteamingRecord: (id, data) =>
+  addSteamingRecord: (record) => {
+    set((state) => ({ steamingRecords: [...state.steamingRecords, { ...record, id: generateId() }] }));
+    persistToStorage(get());
+  },
+  updateSteamingRecord: (id, data) => {
     set((state) => ({
       steamingRecords: state.steamingRecords.map((r) => (r.id === id ? { ...r, ...data } : r))
-    })),
-  deleteSteamingRecord: (id) =>
-    set((state) => ({ steamingRecords: state.steamingRecords.filter((r) => r.id !== id) })),
+    }));
+    persistToStorage(get());
+  },
+  deleteSteamingRecord: (id) => {
+    set((state) => ({ steamingRecords: state.steamingRecords.filter((r) => r.id !== id) }));
+    persistToStorage(get());
+  },
   getSteamingRecord: (id) => get().steamingRecords.find((r) => r.id === id),
   getSteamingRecordsByBatch: (batchId) => get().steamingRecords.filter((r) => r.batchId === batchId),
 
-  addFermentationRecord: (record) =>
-    set((state) => ({ fermentationRecords: [...state.fermentationRecords, { ...record, id: generateId() }] })),
-  updateFermentationRecord: (id, data) =>
+  addFermentationPrepRecord: (record) => {
+    set((state) => ({ fermentationPrepRecords: [...state.fermentationPrepRecords, { ...record, id: generateId() }] }));
+    persistToStorage(get());
+  },
+  updateFermentationPrepRecord: (id, data) => {
+    set((state) => ({
+      fermentationPrepRecords: state.fermentationPrepRecords.map((r) => (r.id === id ? { ...r, ...data } : r))
+    }));
+    persistToStorage(get());
+  },
+  deleteFermentationPrepRecord: (id) => {
+    set((state) => ({ fermentationPrepRecords: state.fermentationPrepRecords.filter((r) => r.id !== id) }));
+    persistToStorage(get());
+  },
+  getFermentationPrepRecord: (id) => get().fermentationPrepRecords.find((r) => r.id === id),
+  getFermentationPrepRecordsByBatch: (batchId) => get().fermentationPrepRecords.filter((r) => r.batchId === batchId),
+
+  addFermentationRecord: (record) => {
+    set((state) => ({ fermentationRecords: [...state.fermentationRecords, { ...record, id: generateId() }] }));
+    persistToStorage(get());
+  },
+  updateFermentationRecord: (id, data) => {
     set((state) => ({
       fermentationRecords: state.fermentationRecords.map((r) => (r.id === id ? { ...r, ...data } : r))
-    })),
-  deleteFermentationRecord: (id) =>
-    set((state) => ({ fermentationRecords: state.fermentationRecords.filter((r) => r.id !== id) })),
+    }));
+    persistToStorage(get());
+  },
+  deleteFermentationRecord: (id) => {
+    set((state) => ({ fermentationRecords: state.fermentationRecords.filter((r) => r.id !== id) }));
+    persistToStorage(get());
+  },
   getFermentationRecord: (id) => get().fermentationRecords.find((r) => r.id === id),
   getFermentationRecordsByBatch: (batchId) => get().fermentationRecords.filter((r) => r.batchId === batchId),
   getFermentationRecordsByPit: (pitId) => get().fermentationRecords.filter((r) => r.pitId === pitId),
 
-  addDistillationRecord: (record) =>
-    set((state) => ({ distillationRecords: [...state.distillationRecords, { ...record, id: generateId() }] })),
-  updateDistillationRecord: (id, data) =>
+  addDistillationRecord: (record) => {
+    set((state) => ({ distillationRecords: [...state.distillationRecords, { ...record, id: generateId() }] }));
+    persistToStorage(get());
+  },
+  updateDistillationRecord: (id, data) => {
     set((state) => ({
       distillationRecords: state.distillationRecords.map((r) => (r.id === id ? { ...r, ...data } : r))
-    })),
-  deleteDistillationRecord: (id) =>
-    set((state) => ({ distillationRecords: state.distillationRecords.filter((r) => r.id !== id) })),
+    }));
+    persistToStorage(get());
+  },
+  deleteDistillationRecord: (id) => {
+    set((state) => ({ distillationRecords: state.distillationRecords.filter((r) => r.id !== id) }));
+    persistToStorage(get());
+  },
   getDistillationRecord: (id) => get().distillationRecords.find((r) => r.id === id),
   getDistillationRecordsByBatch: (batchId) => get().distillationRecords.filter((r) => r.batchId === batchId),
 
-  addLiquorCollectionRecord: (record) =>
+  addLiquorCollectionRecord: (record) => {
     set((state) => ({
       liquorCollectionRecords: [...state.liquorCollectionRecords, { ...record, id: generateId() }]
-    })),
-  updateLiquorCollectionRecord: (id, data) =>
+    }));
+    persistToStorage(get());
+  },
+  updateLiquorCollectionRecord: (id, data) => {
     set((state) => ({
       liquorCollectionRecords: state.liquorCollectionRecords.map((r) => (r.id === id ? { ...r, ...data } : r))
-    })),
-  deleteLiquorCollectionRecord: (id) =>
-    set((state) => ({ liquorCollectionRecords: state.liquorCollectionRecords.filter((r) => r.id !== id) })),
+    }));
+    persistToStorage(get());
+  },
+  deleteLiquorCollectionRecord: (id) => {
+    set((state) => ({ liquorCollectionRecords: state.liquorCollectionRecords.filter((r) => r.id !== id) }));
+    persistToStorage(get());
+  },
   getLiquorCollectionRecord: (id) => get().liquorCollectionRecords.find((r) => r.id === id),
   getLiquorCollectionRecordsByBatch: (batchId) =>
     get().liquorCollectionRecords.filter((r) => r.batchId === batchId),
 
-  addBaseLiquorInventory: (inventory) =>
+  addBaseLiquorInventory: (inventory) => {
     set((state) => ({
       baseLiquorInventories: [...state.baseLiquorInventories, { ...inventory, id: generateId() }]
-    })),
-  updateBaseLiquorInventory: (id, data) =>
+    }));
+    persistToStorage(get());
+  },
+  updateBaseLiquorInventory: (id, data) => {
     set((state) => ({
       baseLiquorInventories: state.baseLiquorInventories.map((i) => (i.id === id ? { ...i, ...data } : i))
-    })),
-  deleteBaseLiquorInventory: (id) =>
-    set((state) => ({ baseLiquorInventories: state.baseLiquorInventories.filter((i) => i.id !== id) })),
+    }));
+    persistToStorage(get());
+  },
+  deleteBaseLiquorInventory: (id) => {
+    set((state) => ({ baseLiquorInventories: state.baseLiquorInventories.filter((i) => i.id !== id) }));
+    persistToStorage(get());
+  },
   getBaseLiquorInventory: (id) => get().baseLiquorInventories.find((i) => i.id === id),
   getBaseLiquorInventoriesByBatch: (batchId) =>
-    get().baseLiquorInventories.filter((i) => i.batchId === batchId)
+    get().baseLiquorInventories.filter((i) => i.batchId === batchId),
+
+  resetAllData: () => {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+      console.error('Failed to clear localStorage:', e);
+    }
+    batchIds.length = 0;
+    pitIds.length = 0;
+    const freshBatches = initBatches();
+    const freshPits = initPits();
+    set({
+      productionBatches: freshBatches,
+      pits: freshPits,
+      moisteningRecords: initMoisteningRecords(freshBatches),
+      steamingRecords: initSteamingRecords(freshBatches),
+      fermentationPrepRecords: initFermentationPrepRecords(freshBatches, freshPits),
+      fermentationRecords: initFermentationRecords(freshBatches, freshPits),
+      distillationRecords: initDistillationRecords(freshBatches, freshPits),
+      liquorCollectionRecords: initLiquorCollectionRecords(freshBatches),
+      baseLiquorInventories: initBaseLiquorInventories(freshBatches)
+    });
+  }
 }));

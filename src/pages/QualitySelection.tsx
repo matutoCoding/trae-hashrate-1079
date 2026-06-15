@@ -42,7 +42,7 @@ export default function QualitySelectionPage() {
     storageLocation: '',
     operator: '',
     createDate: '',
-    order: 1
+    stageOrder: 1
   });
 
   const batchOptions = useMemo(() => {
@@ -51,7 +51,7 @@ export default function QualitySelectionPage() {
   }, [liquorCollectionRecords]);
 
   const filteredRecords = useMemo(() => {
-    return liquorCollectionRecords.filter((record) => {
+    const result = liquorCollectionRecords.filter((record) => {
       const matchBatch = batchFilter === 'all' || record.batchNo === batchFilter;
       let matchStage = true;
       if (stageFilter === 'head') {
@@ -62,6 +62,12 @@ export default function QualitySelectionPage() {
         matchStage = !record.isHead && !record.isTail;
       }
       return matchBatch && matchStage;
+    });
+    return result.sort((a, b) => {
+      if (a.batchNo !== b.batchNo) {
+        return a.batchNo.localeCompare(b.batchNo);
+      }
+      return (a.stageOrder ?? 0) - (b.stageOrder ?? 0);
     });
   }, [liquorCollectionRecords, batchFilter, stageFilter]);
 
@@ -77,23 +83,25 @@ export default function QualitySelectionPage() {
   }, [filteredRecords]);
 
   const chartData = useMemo(() => {
-    const stageMap = new Map<string, { name: string; weight: number; color: string }>();
+    const stageMap = new Map<string, { name: string; weight: number; color: string; stageOrder: number }>();
 
     filteredRecords.forEach((record) => {
       const name = record.stageName;
       let color = '#B8860B';
       if (record.isHead) color = '#8B2500';
       else if (record.isTail) color = '#A0522D';
+      const order = record.stageOrder ?? 0;
 
       if (stageMap.has(name)) {
         const existing = stageMap.get(name)!;
         existing.weight += record.weight;
+        existing.stageOrder = Math.min(existing.stageOrder, order);
       } else {
-        stageMap.set(name, { name, weight: record.weight, color });
+        stageMap.set(name, { name, weight: record.weight, color, stageOrder: order });
       }
     });
 
-    return Array.from(stageMap.values());
+    return Array.from(stageMap.values()).sort((a, b) => a.stageOrder - b.stageOrder);
   }, [filteredRecords]);
 
   const getStageType = (record: any) => {
@@ -109,8 +117,10 @@ export default function QualitySelectionPage() {
 
   const handleAdd = () => {
     setEditingRecord(null);
+    const selectedBatch = batchOptions[0] || '';
+    const currentBatchRecords = liquorCollectionRecords.filter((r) => r.batchNo === selectedBatch);
     setFormData({
-      batchNo: batchOptions[0] || '',
+      batchNo: selectedBatch,
       stageName: '',
       weight: 0,
       alcoholContent: 0,
@@ -122,7 +132,7 @@ export default function QualitySelectionPage() {
       storageLocation: '',
       operator: '',
       createDate: new Date().toISOString().split('T')[0],
-      order: 1
+      stageOrder: currentBatchRecords.length + 1
     });
     setModalOpen(true);
   };
@@ -142,7 +152,7 @@ export default function QualitySelectionPage() {
       storageLocation: record.storageLocation || '',
       operator: record.operator,
       createDate: record.createDate,
-      order: 1
+      stageOrder: record.stageOrder ?? 1
     });
     setModalOpen(true);
   };
@@ -370,7 +380,7 @@ export default function QualitySelectionPage() {
                       {record.stageName}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-[#8B7355]">第{index + 1}段</td>
+                  <td className="px-4 py-3 text-sm text-[#8B7355]">{record.stageOrder ?? index + 1}</td>
                   <td className="px-4 py-3 text-sm font-medium text-[#5D3A1A]">{record.weight}</td>
                   <td className="px-4 py-3 text-sm text-[#8B7355]">{record.alcoholContent}%</td>
                   <td className="px-4 py-3 text-sm text-[#8B7355]">
@@ -443,7 +453,15 @@ export default function QualitySelectionPage() {
                   <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">批次号</label>
                   <select
                     value={formData.batchNo}
-                    onChange={(e) => setFormData({ ...formData, batchNo: e.target.value })}
+                    onChange={(e) => {
+                      const newBatchNo = e.target.value;
+                      const currentBatchRecords = liquorCollectionRecords.filter((r) => r.batchNo === newBatchNo);
+                      setFormData({
+                        ...formData,
+                        batchNo: newBatchNo,
+                        stageOrder: editingRecord ? formData.stageOrder : currentBatchRecords.length + 1
+                      });
+                    }}
                     className="w-full px-3 py-2 border border-[#D2B48C] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B8860B]/50 text-sm"
                   >
                     {batchOptions.length > 0 ? (
@@ -470,12 +488,12 @@ export default function QualitySelectionPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">顺序</label>
+                  <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">酒段顺序</label>
                   <input
                     type="number"
-                    value={formData.order}
+                    value={formData.stageOrder}
                     onChange={(e) =>
-                      setFormData({ ...formData, order: parseInt(e.target.value) || 1 })
+                      setFormData({ ...formData, stageOrder: parseInt(e.target.value) || 1 })
                     }
                     className="w-full px-3 py-2 border border-[#D2B48C] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B8860B]/50 text-sm"
                   />

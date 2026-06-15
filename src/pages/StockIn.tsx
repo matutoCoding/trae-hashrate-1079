@@ -62,6 +62,7 @@ export default function StockInPage() {
   }, [baseLiquorInventories, searchKeyword, gradeFilter]);
 
   const stats = useMemo(() => {
+    const gradeKeys = Object.keys(gradeMap);
     const totalStock = filteredRecords.reduce((sum, r) => sum + r.currentStock, 0);
     const superiorStock = filteredRecords
       .filter((r) => r.grade === 'superior')
@@ -72,11 +73,11 @@ export default function StockInPage() {
     const secondStock = filteredRecords
       .filter((r) => r.grade === 'second')
       .reduce((sum, r) => sum + r.currentStock, 0);
-    return { totalStock, superiorStock, firstStock, secondStock };
+    return { totalStock, superiorStock, firstStock, secondStock, gradeKeys };
   }, [filteredRecords]);
 
   const pieData = useMemo(() => {
-    const grades = ['superior', 'first', 'second', 'third'];
+    const grades = Object.keys(gradeMap);
     return grades
       .map((grade) => {
         const gradeInfo = gradeMap[grade];
@@ -194,7 +195,7 @@ export default function StockInPage() {
         <div className="bg-gradient-to-br from-[#8B2500] to-[#A52A2A] rounded-xl p-5 text-white shadow-lg">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm opacity-80">特等酒量</p>
+              <p className="text-sm opacity-80">{gradeMap.superior.label}酒量</p>
               <p className="text-3xl font-bold mt-2">{stats.superiorStock} kg</p>
             </div>
             <Archive className="w-10 h-10 opacity-60" />
@@ -203,16 +204,16 @@ export default function StockInPage() {
         <div className="bg-gradient-to-br from-[#B8860B] to-[#DAA520] rounded-xl p-5 text-white shadow-lg">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm opacity-90">一级酒量</p>
+              <p className="text-sm opacity-90">{gradeMap.first.label}酒量</p>
               <p className="text-3xl font-bold mt-2">{stats.firstStock} kg</p>
             </div>
             <Boxes className="w-10 h-10 opacity-70" />
           </div>
         </div>
-        <div className="bg-gradient-to-br from-[#A0522D] to-[#CD853F] rounded-xl p-5 text-white shadow-lg">
+        <div className="bg-gradient-to-br from-[#DAA520] to-[#CD853F] rounded-xl p-5 text-white shadow-lg">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm opacity-90">二级酒量</p>
+              <p className="text-sm opacity-90">{gradeMap.second.label}酒量</p>
               <p className="text-3xl font-bold mt-2">{stats.secondStock} kg</p>
             </div>
             <Package className="w-10 h-10 opacity-70" />
@@ -330,10 +331,11 @@ export default function StockInPage() {
               className="px-3 py-2 border border-[#D2B48C] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B8860B]/50 text-sm"
             >
               <option value="all">全部等级</option>
-              <option value="superior">特等</option>
-              <option value="first">优等</option>
-              <option value="second">一级</option>
-              <option value="third">二级</option>
+              {Object.entries(gradeMap).map(([key, info]) => (
+                <option key={key} value={key}>
+                  {info.label}
+                </option>
+              ))}
             </select>
           </div>
           <button
@@ -451,10 +453,11 @@ export default function StockInPage() {
                     }
                     className="w-full px-3 py-2 border border-[#D2B48C] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B8860B]/50 text-sm"
                   >
-                    <option value="superior">特等</option>
-                    <option value="first">优等</option>
-                    <option value="second">一级</option>
-                    <option value="third">二级</option>
+                    {Object.entries(gradeMap).map(([key, info]) => (
+                      <option key={key} value={key}>
+                        {info.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

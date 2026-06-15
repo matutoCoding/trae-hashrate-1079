@@ -9,11 +9,13 @@ interface FormData {
   pitNo: string;
   daquRatio: number;
   grainDistillersRatio: number;
+  mixingUniformity: string;
+  daquTemp: number;
   acidity: number;
   moisture: number;
   starchContent: number;
   entryTemp: number;
-  mixingUniformity: string;
+  entryDate: string;
   operator: string;
   notes: string;
 }
@@ -25,23 +27,25 @@ const emptyFormData: FormData = {
   pitNo: '',
   daquRatio: 0,
   grainDistillersRatio: 0,
+  mixingUniformity: '',
+  daquTemp: 0,
   acidity: 0,
   moisture: 0,
   starchContent: 0,
   entryTemp: 0,
-  mixingUniformity: '',
+  entryDate: new Date().toISOString().split('T')[0],
   operator: '',
   notes: ''
 };
 
 export default function FermentationEntryPage() {
   const {
-    fermentationRecords,
+    fermentationPrepRecords,
     productionBatches,
     pits,
-    addFermentationRecord,
-    updateFermentationRecord,
-    deleteFermentationRecord
+    addFermentationPrepRecord,
+    updateFermentationPrepRecord,
+    deleteFermentationPrepRecord
   } = useStore();
 
   const [searchText, setSearchText] = useState('');
@@ -52,12 +56,12 @@ export default function FermentationEntryPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; batchNo: string } | null>(null);
 
   const filteredRecords = useMemo(() => {
-    return fermentationRecords.filter((record) => {
+    return fermentationPrepRecords.filter((record) => {
       const matchSearch = searchText === '' || record.batchNo.toLowerCase().includes(searchText.toLowerCase());
       const matchPit = selectedPit === '' || record.pitNo === selectedPit;
       return matchSearch && matchPit;
     });
-  }, [fermentationRecords, searchText, selectedPit]);
+  }, [fermentationPrepRecords, searchText, selectedPit]);
 
   const stats = useMemo(() => {
     const total = filteredRecords.length;
@@ -90,7 +94,7 @@ export default function FermentationEntryPage() {
   };
 
   const openEditModal = (id: string) => {
-    const record = fermentationRecords.find((r) => r.id === id);
+    const record = fermentationPrepRecords.find((r) => r.id === id);
     if (record) {
       setEditingId(id);
       setFormData({
@@ -100,11 +104,13 @@ export default function FermentationEntryPage() {
         pitNo: record.pitNo,
         daquRatio: record.daquRatio,
         grainDistillersRatio: record.grainDistillersRatio,
+        mixingUniformity: record.mixingUniformity,
+        daquTemp: record.daquTemp,
         acidity: record.acidity,
         moisture: record.moisture,
         starchContent: record.starchContent,
         entryTemp: record.entryTemp,
-        mixingUniformity: record.mixingUniformity,
+        entryDate: record.entryDate,
         operator: record.operator,
         notes: record.notes || ''
       });
@@ -149,20 +155,21 @@ export default function FermentationEntryPage() {
       pitNo: formData.pitNo,
       daquRatio: formData.daquRatio,
       grainDistillersRatio: formData.grainDistillersRatio,
+      mixingUniformity: formData.mixingUniformity,
+      daquTemp: formData.daquTemp,
       acidity: formData.acidity,
       moisture: formData.moisture,
       starchContent: formData.starchContent,
       entryTemp: formData.entryTemp,
-      mixingUniformity: formData.mixingUniformity,
+      entryDate: formData.entryDate,
       operator: formData.operator,
-      notes: formData.notes,
-      entryDate: new Date().toISOString().split('T')[0]
+      notes: formData.notes
     };
 
     if (editingId) {
-      updateFermentationRecord(editingId, recordData);
+      updateFermentationPrepRecord(editingId, recordData);
     } else {
-      addFermentationRecord(recordData);
+      addFermentationPrepRecord(recordData);
     }
 
     closeModal();
@@ -174,7 +181,7 @@ export default function FermentationEntryPage() {
 
   const confirmDelete = () => {
     if (deleteConfirm) {
-      deleteFermentationRecord(deleteConfirm.id);
+      deleteFermentationPrepRecord(deleteConfirm.id);
       setDeleteConfirm(null);
     }
   };
@@ -401,6 +408,33 @@ export default function FermentationEntryPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
+                  <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">拌糟均匀度</label>
+                  <select
+                    value={formData.mixingUniformity}
+                    onChange={(e) => setFormData({ ...formData, mixingUniformity: e.target.value })}
+                    className="w-full px-3 py-2.5 border border-[#D2B48C] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B8860B]/50 text-sm"
+                  >
+                    <option value="">请选择</option>
+                    <option value="优秀">优秀</option>
+                    <option value="良好">良好</option>
+                    <option value="一般">一般</option>
+                    <option value="较差">较差</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">大曲温度(℃)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={formData.daquTemp || ''}
+                    onChange={(e) => setFormData({ ...formData, daquTemp: Number(e.target.value) })}
+                    placeholder="例如: 28"
+                    className="w-full px-3 py-2.5 border border-[#D2B48C] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B8860B]/50 text-sm"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
                   <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">酸度</label>
                   <input
                     type="number"
@@ -445,18 +479,13 @@ export default function FermentationEntryPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">拌糟均匀度</label>
-                <select
-                  value={formData.mixingUniformity}
-                  onChange={(e) => setFormData({ ...formData, mixingUniformity: e.target.value })}
+                <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">入窖日期</label>
+                <input
+                  type="date"
+                  value={formData.entryDate}
+                  onChange={(e) => setFormData({ ...formData, entryDate: e.target.value })}
                   className="w-full px-3 py-2.5 border border-[#D2B48C] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B8860B]/50 text-sm"
-                >
-                  <option value="">请选择</option>
-                  <option value="优秀">优秀</option>
-                  <option value="良好">良好</option>
-                  <option value="一般">一般</option>
-                  <option value="较差">较差</option>
-                </select>
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium text-[#5D3A1A] mb-1.5">操作人员 <span className="text-[#8B2500]">*</span></label>

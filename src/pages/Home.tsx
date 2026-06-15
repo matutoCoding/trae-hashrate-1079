@@ -30,6 +30,7 @@ export default function HomePage() {
     pits,
     moisteningRecords,
     steamingRecords,
+    fermentationPrepRecords,
     fermentationRecords,
     distillationRecords,
     liquorCollectionRecords,
@@ -48,7 +49,7 @@ export default function HomePage() {
       case '/steaming':
         return steamingRecords.length;
       case '/fermentation-prep':
-        return fermentationRecords.length;
+        return fermentationPrepRecords.length;
       case '/cellar-fermentation':
         return fermentationRecords.length;
       case '/distillation':

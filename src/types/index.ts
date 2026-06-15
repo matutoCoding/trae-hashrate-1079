@@ -271,6 +271,46 @@ export interface FermentationRecord {
   status: FermentationStatus;
 }
 
+// ==================== 配糟入窖记录(分离版)相关类型 ====================
+
+/**
+ * 配糟入窖记录（独立于发酵记录）
+ */
+export interface FermentationPrepRecord {
+  /** 记录唯一标识 */
+  id: string;
+  /** 关联批次ID */
+  batchId: string;
+  /** 批次编号 */
+  batchNo: string;
+  /** 关联窖池ID */
+  pitId: string;
+  /** 窖池编号 */
+  pitNo: string;
+  /** 大曲配比(%) */
+  daquRatio: number;
+  /** 粮糟比 */
+  grainDistillersRatio: number;
+  /** 拌糟均匀度 */
+  mixingUniformity: string;
+  /** 加曲温度(℃) */
+  daquTemp: number;
+  /** 酸度 */
+  acidity: number;
+  /** 水分含量(%) */
+  moisture: number;
+  /** 淀粉含量(%) */
+  starchContent: number;
+  /** 入窖温度(℃) */
+  entryTemp: number;
+  /** 入窖日期 */
+  entryDate: string;
+  /** 操作人员 */
+  operator: string;
+  /** 备注 */
+  notes?: string;
+}
+
 // ==================== 蒸馏记录相关类型 ====================
 
 /**
