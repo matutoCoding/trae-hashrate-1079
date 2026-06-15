@@ -4,10 +4,10 @@ import Home from '@/pages/Home';
 import Moistening from '@/pages/Moistening';
 import Steaming from '@/pages/Steaming';
 import FermentationEntry from '@/pages/FermentationEntry';
-import Fermentation from '@/pages/Fermentation';
+import CellarFermentation from '@/pages/CellarFermentation';
 import Distillation from '@/pages/Distillation';
-import LiquorCollection from '@/pages/LiquorCollection';
-import Inventory from '@/pages/Inventory';
+import QualitySelection from '@/pages/QualitySelection';
+import StockIn from '@/pages/StockIn';
 
 export default function App() {
   return (
@@ -15,13 +15,13 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/moistening" element={<Moistening />} />
+          <Route path="/moisten-grain" element={<Moistening />} />
           <Route path="/steaming" element={<Steaming />} />
-          <Route path="/fermentation-entry" element={<FermentationEntry />} />
-          <Route path="/fermentation" element={<Fermentation />} />
+          <Route path="/fermentation-prep" element={<FermentationEntry />} />
+          <Route path="/cellar-fermentation" element={<CellarFermentation />} />
           <Route path="/distillation" element={<Distillation />} />
-          <Route path="/liquor-collection" element={<LiquorCollection />} />
-          <Route path="/inventory" element={<Inventory />} />
+          <Route path="/quality-selection" element={<QualitySelection />} />
+          <Route path="/stock-in" element={<StockIn />} />
         </Route>
       </Routes>
     </Router>

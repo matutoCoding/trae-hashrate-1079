@@ -14,13 +14,13 @@ import {
 } from 'lucide-react';
 
 const workflowItems = [
-  { path: '/moistening', label: '粮食润粮', icon: Droplets, color: 'from-[#4682B4] to-[#5F9EA0]', desc: '高粱润粮泡粮记录' },
+  { path: '/moisten-grain', label: '粮食润粮', icon: Droplets, color: 'from-[#4682B4] to-[#5F9EA0]', desc: '高粱润粮泡粮记录' },
   { path: '/steaming', label: '蒸煮糊化', icon: Flame, color: 'from-[#DC143C] to-[#FF6347]', desc: '上甑蒸煮糊化作业' },
-  { path: '/fermentation-entry', label: '配糟入窖', icon: Shuffle, color: 'from-[#8B4513] to-[#A0522D]', desc: '加曲拌糟、入窖测定' },
-  { path: '/fermentation', label: '窖池发酵', icon: Warehouse, color: 'from-[#5D3A1A] to-[#8B4513]', desc: '封泥发酵、窖温监测' },
+  { path: '/fermentation-prep', label: '配糟入窖', icon: Shuffle, color: 'from-[#8B4513] to-[#A0522D]', desc: '加曲拌糟、入窖测定' },
+  { path: '/cellar-fermentation', label: '窖池发酵', icon: Warehouse, color: 'from-[#5D3A1A] to-[#8B4513]', desc: '封泥发酵、窖温监测' },
   { path: '/distillation', label: '起窖蒸馏', icon: ArrowUpDown, color: 'from-[#B8860B] to-[#DAA520]', desc: '起窖出甑蒸馏作业' },
-  { path: '/liquor-collection', label: '量质摘酒', icon: Wine, color: 'from-[#8B2500] to-[#A52A2A]', desc: '按段摘酒、酒精度测量' },
-  { path: '/inventory', label: '基酒入库', icon: Package, color: 'from-[#6B4423] to-[#8B5A2B]', desc: '分级入坛、台账管理' }
+  { path: '/quality-selection', label: '量质摘酒', icon: Wine, color: 'from-[#8B2500] to-[#A52A2A]', desc: '按段摘酒、酒精度测量' },
+  { path: '/stock-in', label: '基酒入库', icon: Package, color: 'from-[#6B4423] to-[#8B5A2B]', desc: '分级入坛、台账管理' }
 ];
 
 export default function HomePage() {
@@ -39,6 +39,43 @@ export default function HomePage() {
   const totalLiquorWeight = baseLiquorInventories.reduce((sum, i) => sum + i.currentStock, 0);
   const fermentingPits = pits.filter((p) => p.status === 'fermenting').length;
   const activeBatches = productionBatches.filter((b) => b.status !== 'completed').length;
+  const totalLiquorCollection = liquorCollectionRecords.reduce((sum, r) => sum + r.weight, 0);
+
+  const getRecordCount = (path: string) => {
+    switch (path) {
+      case '/moisten-grain':
+        return moisteningRecords.length;
+      case '/steaming':
+        return steamingRecords.length;
+      case '/fermentation-prep':
+        return fermentationRecords.length;
+      case '/cellar-fermentation':
+        return fermentationRecords.length;
+      case '/distillation':
+        return distillationRecords.length;
+      case '/quality-selection':
+        return liquorCollectionRecords.length;
+      case '/stock-in':
+        return baseLiquorInventories.length;
+      default:
+        return 0;
+    }
+  };
+
+  const statusMap: Record<string, { label: string; className: string }> = {
+    pending: { label: '待处理', className: 'bg-gray-100 text-gray-600' },
+    moistening: { label: '润粮中', className: 'bg-[#4682B4]/15 text-[#4682B4]' },
+    steaming: { label: '蒸煮中', className: 'bg-[#DC143C]/15 text-[#DC143C]' },
+    fermenting: { label: '发酵中', className: 'bg-[#B8860B]/15 text-[#B8860B]' },
+    distilling: { label: '蒸馏中', className: 'bg-[#DAA520]/15 text-[#DAA520]' },
+    completed: { label: '已完成', className: 'bg-[#2E8B57]/15 text-[#2E8B57]' }
+  };
+
+  const pitStatusMap: Record<string, { label: string; dotColor: string; bgColor: string }> = {
+    idle: { label: '空闲', dotColor: 'bg-[#2E8B57]', bgColor: 'bg-[#2E8B57]/10 border-[#2E8B57]/30' },
+    fermenting: { label: '发酵中', dotColor: 'bg-[#B8860B]', bgColor: 'bg-[#B8860B]/10 border-[#B8860B]/30' },
+    cleaning: { label: '清洁中', dotColor: 'bg-[#4169E1]', bgColor: 'bg-[#4169E1]/10 border-[#4169E1]/30' }
+  };
 
   return (
     <div className="space-y-6">
@@ -61,13 +98,13 @@ export default function HomePage() {
           </p>
           <div className="flex flex-wrap gap-3 mt-6">
             <button
-              onClick={() => navigate('/moistening')}
+              onClick={() => navigate('/moisten-grain')}
               className="px-5 py-2.5 bg-white text-[#5D3A1A] rounded-lg font-medium hover:bg-[#F5DEB3] transition-colors shadow-md"
             >
               开始润粮作业
             </button>
             <button
-              onClick={() => navigate('/fermentation')}
+              onClick={() => navigate('/cellar-fermentation')}
               className="px-5 py-2.5 bg-white/15 text-white border border-white/30 rounded-lg font-medium hover:bg-white/25 transition-colors"
             >
               查看窖池状态
@@ -122,7 +159,7 @@ export default function HomePage() {
             </span>
           </div>
           <p className="text-2xl font-bold text-[#5D3A1A]">
-            {liquorCollectionRecords.reduce((sum, r) => sum + r.weight, 0)} kg
+            {totalLiquorCollection.toFixed(0)} kg
           </p>
           <p className="text-sm text-[#8B7355] mt-1">累计摘酒量</p>
         </div>
@@ -158,15 +195,7 @@ export default function HomePage() {
                   <p className="text-xs text-[#8B7355] mt-1 mb-3">{item.desc}</p>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-[#B8860B] font-medium">
-                      {
-                        item.path === '/moistening' ? `${moisteningRecords.length} 条` :
-                        item.path === '/steaming' ? `${steamingRecords.length} 条` :
-                        item.path === '/fermentation-entry' || item.path === '/fermentation' ? `${fermentationRecords.length} 条` :
-                        item.path === '/distillation' ? `${distillationRecords.length} 条` :
-                        item.path === '/liquor-collection' ? `${liquorCollectionRecords.length} 条` :
-                        item.path === '/inventory' ? `${baseLiquorInventories.length} 条` :
-                        `${productionBatches.length} 条`
-                      }
+                      {getRecordCount(item.path)} 条
                     </span>
                     <ChevronRight className="w-4 h-4 text-[#8B7355] group-hover:text-[#B8860B] group-hover:translate-x-1 transition-all" />
                   </div>
@@ -190,14 +219,7 @@ export default function HomePage() {
           </div>
           <div className="divide-y divide-[#D2B48C]/20">
             {productionBatches.slice(0, 5).map((batch) => {
-              const statusMap: Record<string, { label: string; className: string }> = {
-                pending: { label: '待处理', className: 'bg-gray-100 text-gray-600' },
-                moistening: { label: '润粮中', className: 'bg-[#4682B4]/15 text-[#4682B4]' },
-                steaming: { label: '蒸煮中', className: 'bg-[#DC143C]/15 text-[#DC143C]' },
-                fermenting: { label: '发酵中', className: 'bg-[#B8860B]/15 text-[#B8860B]' },
-                distilling: { label: '蒸馏中', className: 'bg-[#DAA520]/15 text-[#DAA520]' },
-                completed: { label: '已完成', className: 'bg-[#2E8B57]/15 text-[#2E8B57]' }
-              };
+              const status = statusMap[batch.status];
               return (
                 <div key={batch.id} className="px-5 py-3 flex items-center justify-between hover:bg-[#FDF5E6] transition-colors">
                   <div>
@@ -206,8 +228,8 @@ export default function HomePage() {
                       {batch.grainType} · {batch.grainWeight}kg · {batch.createDate}
                     </p>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusMap[batch.status].className}`}>
-                    {statusMap[batch.status].label}
+                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${status.className}`}>
+                    {status.label}
                   </span>
                 </div>
               );
@@ -222,24 +244,19 @@ export default function HomePage() {
               窖池状态概览
             </h2>
             <button
-              onClick={() => navigate('/fermentation')}
+              onClick={() => navigate('/cellar-fermentation')}
               className="text-sm text-[#B8860B] hover:text-[#8B4513] transition-colors"
             >
               查看详情
             </button>
           </div>
-          <div className="p-5 grid grid-cols-3 gap-3">
+          <div className="p-5 grid grid-cols-3 sm:grid-cols-4 gap-3">
             {pits.map((pit) => {
-              const statusMap: Record<string, { label: string; dotColor: string; bgColor: string }> = {
-                idle: { label: '空闲', dotColor: 'bg-[#2E8B57]', bgColor: 'bg-[#2E8B57]/10 border-[#2E8B57]/30' },
-                fermenting: { label: '发酵中', dotColor: 'bg-[#B8860B]', bgColor: 'bg-[#B8860B]/10 border-[#B8860B]/30' },
-                cleaning: { label: '清洁中', dotColor: 'bg-[#4169E1]', bgColor: 'bg-[#4169E1]/10 border-[#4169E1]/30' }
-              };
-              const status = statusMap[pit.status];
+              const status = pitStatusMap[pit.status];
               return (
                 <div
                   key={pit.id}
-                  onClick={() => navigate('/fermentation')}
+                  onClick={() => navigate('/cellar-fermentation')}
                   className={`p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all ${status.bgColor}`}
                 >
                   <div className="flex items-center justify-between mb-1">

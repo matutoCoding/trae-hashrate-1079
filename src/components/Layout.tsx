@@ -25,24 +25,24 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { path: '/', label: '首页', icon: Home },
-  { path: '/moistening', label: '粮食润粮', icon: Droplets },
+  { path: '/moisten-grain', label: '粮食润粮', icon: Droplets },
   { path: '/steaming', label: '蒸煮糊化', icon: Flame },
-  { path: '/fermentation-entry', label: '配糟入窖', icon: Shuffle },
-  { path: '/fermentation', label: '窖池发酵', icon: Warehouse },
+  { path: '/fermentation-prep', label: '配糟入窖', icon: Shuffle },
+  { path: '/cellar-fermentation', label: '窖池发酵', icon: Warehouse },
   { path: '/distillation', label: '起窖蒸馏', icon: ArrowUpDown },
-  { path: '/liquor-collection', label: '量质摘酒', icon: Wine },
-  { path: '/inventory', label: '基酒入库', icon: Package }
+  { path: '/quality-selection', label: '量质摘酒', icon: Wine },
+  { path: '/stock-in', label: '基酒入库', icon: Package }
 ];
 
 const breadcrumbMap: Record<string, string> = {
   '/': '首页',
-  '/moistening': '粮食润粮',
+  '/moisten-grain': '粮食润粮',
   '/steaming': '蒸煮糊化',
-  '/fermentation-entry': '配糟入窖',
-  '/fermentation': '窖池发酵',
+  '/fermentation-prep': '配糟入窖',
+  '/cellar-fermentation': '窖池发酵',
   '/distillation': '起窖蒸馏',
-  '/liquor-collection': '量质摘酒',
-  '/inventory': '基酒入库'
+  '/quality-selection': '量质摘酒',
+  '/stock-in': '基酒入库'
 };
 
 export default function Layout() {
